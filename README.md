@@ -1,4 +1,93 @@
-# Simple-4K-Video-processing-unit-runs-at-1.20ghz
-I wondered how was a Rtl describes Working of a Processor so I designed a video processing unit with the help of a Ai, I described SystemVerilog as chosen language and Described all Constraints I required 
+# Video Processing Unit (VPU) — RTL Exploration
 
-You are a senior RTL design and verification lead with deep experience in digital video pipeline architecture, ASIC front-end design, and SystemVerilog/UVM verification. Work as a coordinated RTL and verification team, reasoning through each block as a production design would.  **Objective:** Produce an RTL-level design specification and a SystemVerilog RTL implementation for a 4K video processing unit (VPU) intended for a 1:1 sensor interface, targeting a 5nm TSMC process at 2 GHz. The unit must support frame rates of 24, 40, 90, and 120 fps at 4K resolution, and also provide simpler 1K and 2K processing modes. This is a foundational academic-style project that will later move to logic synthesis, physical design, and static timing analysis (STA), so the RTL must be written with those downstream steps in mind.  **Deliverable level:** Production-ready. Deliver synthesizable SystemVerilog RTL with a full verification plan, assertions, and coverage model, not only a basic testbench.  **Requirements to preserve:** - Support 4K processing at 24, 40, 90, and 120 fps, plus 1K and 2K modes. - Operating clock of 2 GHz; design all timing paths with this target in mind. - Process technology: 5nm TSMC; keep the RTL synthesizable and free of constructs that hinder synthesis or timing closure. - Sensor interface is 1:1 (one pixel stream mapped directly to the processing pipeline without decimation or resampling). - HDL and verification language: SystemVerilog for all RTL and testbench code.  **Deliverables to cover:** 1. Top-level block diagram and a short description of each major block (sensor interface, input buffering, processing pipeline, frame/line memory, output interface, control and configuration registers). 2. Throughput analysis showing the pixel rate per mode and fps, and whether the 2 GHz datapath width and parallelism meet each target. State the pixels-per-clock assumption explicitly and justify it. 3. Clock and reset strategy, including clock domain crossing points between the sensor and core clocks, with the synchronization approach for each crossing. 4. Memory strategy: line buffers or frame buffers, sizing for 4K, and how mode switching between 1K, 2K, and 4K is handled. 5. RTL module hierarchy with port lists for the top level and key submodules, written in synthesizable SystemVerilog. 6. Verification plan: testbench architecture (UVM, written in SystemVerilog), key directed and constrained-random scenarios per fps mode, a coverage model covering all resolution and frame-rate combinations, and SystemVerilog assertions for protocol and handshake checks. 7. Synthesis and STA readiness notes: flagged critical paths, suggested clock period constraints for 2 GHz, and guidance on pipelining and register placement to ease timing closure.  **Constraints:** - Keep the scope to a single coherent design appropriate for a basic VLSI project; do not expand into an unbounded SoC. - Flag any assumption you make (pixel format, bit depth, interface protocol such as MIPI CSI-2 or parallel) explicitly, since the user has not specified them. - Where a specification is ambiguous, choose a reasonable default and state it rather than leaving it open.
+An educational SystemVerilog project exploring the architecture of a streaming video-processing datapath.
+
+**Author:** Sai Charan  
+**Primary language:** SystemVerilog  
+**Project area:** RTL design · Datapath architecture · Line buffers · Clock-domain crossing · RTL verification
+
+> **Project status:** Experimental RTL project. The frequency and process-node values in the design documents are targets/assumptions, not measured implementation results.
+
+## Project objective
+
+Explore how a streaming image/video datapath can receive pixels, buffer image lines, apply simple spatial processing, and produce a framed output stream.
+
+The current design files describe these major blocks:
+
+- Sensor-side pixel interface and asynchronous FIFO
+- Line-buffer and 3×3 window generation
+- Pipelined processing datapath
+- APB3 control and status registers
+- AXI4-Stream-style output interface
+- Testbench, assertion and timing-constraint files
+
+## Design assumptions
+
+The current specification documents the following architectural choices:
+
+| Item | Documented assumption |
+|---|---|
+| Pixel representation | 10-bit single-channel pixel |
+| Input throughput | 1 pixel per clock |
+| Processing concept | 3×3 spatial filtering and pixel adjustment |
+| Input framing | Valid, horizontal-sync and vertical-sync signals |
+| Control interface | APB3-style register interface |
+| Output interface | AXI4-Stream-style video signals |
+| Core clock target | 2.0 GHz |
+| Sensor clock target | Up to 1.20 GHz |
+| Control clock target | 200 MHz |
+| Process target | TSMC 5 nm |
+
+These values describe the intended design model. They do **not** establish that the RTL meets the throughput, frequency, area, power or process-node targets.
+
+## Repository structure
+
+```text
+Video processing unit Basic/
+├── constraints/
+│   └── vpu_top.sdc
+├── docs/
+│   └── VPU_Design_Specification.md
+├── rtl/
+│   ├── vpu_async_fifo.sv
+│   ├── vpu_csr.sv
+│   ├── vpu_datapath.sv
+│   ├── vpu_line_buffer.sv
+│   ├── vpu_out_if.sv
+│   ├── vpu_pkg.sv
+│   ├── vpu_sensor_if.sv
+│   └── vpu_top.sv
+└── tb/
+    ├── tb_vpu_top.sv
+    ├── vpu_sva_bind.sv
+    └── vpu_uvm_pkg.sv
+```
+
+## Suggested review and validation sequence
+
+1. Read the architecture and assumptions in the design specification.
+2. Review each RTL module and check its interfaces, reset behaviour and synthesizability.
+3. Compile the complete RTL with a supported SystemVerilog simulator.
+4. Run the testbench and record the exact command, simulator version, test scenarios and pass/fail output.
+5. Review CDC paths, FIFO sizing and reset-domain crossings.
+6. Review the SDC against the implemented clocks and actual timing paths.
+7. Only after successful synthesis and implementation, publish area, timing, power or physical-verification results with reports.
+
+## Current validation status
+
+The repository contains RTL, testbench-related files, a design specification and an SDC file. Their presence alone is not proof that the design compiles, passes simulation, synthesizes, or closes timing.
+
+The testbench source includes reduced-dimension example scenarios. These should not be presented as full-resolution 4K verification unless a full-resolution run and its results are recorded.
+
+No silicon result, signoff timing result, DRC/LVS result, or measured PPA result is claimed here.
+
+## Engineering notes
+
+- Treat the SDC as a starting point that requires review against the actual RTL and clock relationships.
+- Verify all multi-bit clock-domain crossings with an appropriate methodology; do not assume that a design note alone proves CDC safety.
+- Keep design assumptions, verified behaviour and implementation results clearly separated.
+- Add reproducible build and simulation instructions as the project matures.
+
+## Learning objective
+
+Use this project to practise reading and understanding RTL architecture, following data through a pipelined design, reasoning about buffers and clock domains, and learning how verification evidence supports engineering claims.
