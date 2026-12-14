@@ -1,0 +1,3 @@
+[submodule "references/amd-mini-isp"]
+	path = references/amd-mini-isp
+	url = https://github.com/amd/mini-isp.git
